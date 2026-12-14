@@ -1,15 +1,15 @@
 {
   "record_id": "lead-demo-0001",
   "project": "crm-lead-enrichment",
-  "source_email": "revops-demo@example.com",
+  "full_name": "Elena Vance",
+  "source_email": "elena.vance@enterprise-example.com",
+  "role": "CTO",
+  "company": "Enterprise Robotics Example",
+  "company_domain": "enterprise-example.com",
+  "employees": 450,
+  "intent_signal": "requested_api_demo",
   "action": "enrich_lead",
-  "company_domain": "example.com",
   "crm_target": "hubspot",
-  "lead_score": 88,
-  "signals": [
-    "b2b_saas",
-    "webhook_automation_need"
-  ],
   "metadata": {
     "environment": "dummy_sandbox",
     "note": "Synthetic CRM lead payload only; never store real client PII."

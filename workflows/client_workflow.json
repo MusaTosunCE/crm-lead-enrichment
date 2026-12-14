@@ -1,32 +1,112 @@
 {
-  "name": "crm-lead-enrichment - Client Workflow Template",
+  "name": "crm-lead-enrichment - B2B Lead Scoring & CRM Routing",
   "nodes": [
     {
-      "parameters": {},
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-intake",
+        "responseMode": "onReceived",
+        "options": {}
+      },
       "id": "node-webhook-trigger",
       "name": "Webhook Trigger",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        240,
+        220,
         300
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.API_BASE_URL + '/process' }}",
+        "url": "={{ $env.ENRICH_API_URL || 'http://host.docker.internal:8005/enrich-lead' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
         "options": {
           "timeout": 15000
         }
       },
-      "id": "node-http-process",
-      "name": "Process Payload (With Retry)",
+      "id": "node-enrich-score",
+      "name": "Enrich & Score Lead",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        520,
+        480,
         300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "id": "cond-hot-lead",
+              "leftValue": "={{ $json.enriched.icp_score }}",
+              "rightValue": 75,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "node-if-hot-lead",
+      "name": "IF Hot Lead (icp_score >= 75)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        740,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.CRM_UPSERT_URL || 'https://api.example.com/v1/contacts/upsert' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ email: $json.enriched.normalized_email, company: $json.enriched.company, icp_score: $json.enriched.icp_score, routing_tier: $json.enriched.routing_tier }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "node-crm-upsert",
+      "name": "Upsert CRM Contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1020,
+        220
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SALES_WEBHOOK_URL || 'https://hooks.example.com/services/demo' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: 'Hot B2B Lead: ' + $json.enriched.company + ' (ICP ' + $json.enriched.icp_score + ')' }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "node-notify-sales",
+      "name": "Notify Sales Channel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1020,
+        400
       ],
       "retryOnFail": true,
       "maxTries": 3,
@@ -38,11 +118,39 @@
       "main": [
         [
           {
-            "node": "Process Payload (With Retry)",
+            "node": "Enrich & Score Lead",
             "type": "main",
             "index": 0
           }
         ]
+      ]
+    },
+    "Enrich & Score Lead": {
+      "main": [
+        [
+          {
+            "node": "IF Hot Lead (icp_score >= 75)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Hot Lead (icp_score >= 75)": {
+      "main": [
+        [
+          {
+            "node": "Upsert CRM Contact",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Sales Channel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
       ]
     }
   },

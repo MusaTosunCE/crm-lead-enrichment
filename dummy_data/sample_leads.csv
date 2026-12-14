@@ -1,0 +1,7 @@
+record_id,full_name,source_email,role,company,company_domain,employees,intent_signal,crm_target
+lead-101,Elena Vance,elena.vance@enterprise-example.com,CTO,Enterprise Robotics Example,enterprise-example.com,450,requested_api_demo,hubspot
+lead-102,Marcus Sterling,m.sterling@midmarket-example.com,Operations Director,Midmarket Logistics Example,midmarket-example.com,85,pricing_inquiry,hubspot
+lead-103,Elena Vance Duplicate,ELENA.VANCE@enterprise-example.com,CTO,Enterprise Robotics Example,enterprise-example.com,450,requested_api_demo,hubspot
+lead-104,Alex Rivera,alex.example@gmail.com,Freelancer,Independent,,1,newsletter_signup,hubspot
+lead-105,Samira Patel,samira@startup-example.com,Intern,Small Shop Example,startup-example.com,8,blog_download,pipedrive
+lead-106,Broken Lead,not-an-email,VP Sales,Broken Co,,120,requested_api_demo,hubspot
